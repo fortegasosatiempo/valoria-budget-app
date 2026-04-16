@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Valoria Climate Adaptation — Budget Allocation</title>
+<style>
+  :root {
+    --navy: #1B3A5C;
+    --teal: #008080;
+    --dark-teal: #005F5F;
+    --light-gray: #F0F0F0;
+    --medium-gray: #666;
+    --dark-gray: #333;
+    --white: #fff;
+    --red: #C0392B;
+    --orange: #E67E22;
+    --green: #27AE60;
+    --gold: #C8A951;
+    --light-teal-bg: #E0F2F1;
+    --light-navy-bg: #E8EEF4;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Calibri', 'Segoe UI', sans-serif;
+    background: var(--light-gray);
+    color: var(--dark-gray);
+  }
+
+  header {
+    background: var(--navy);
+    color: var(--white);
+    padding: 16px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  header h1 {
+    font-family: Georgia, serif;
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  header .subtitle {
+    font-size: 14px;
+    color: var(--gold);
+  }
+
+  /* Budget bar */
+  .budget-bar-container {
+    background: var(--white);
+    padding: 16px 30px;
+    border-bottom: 2px solid #ddd;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+
+  .budget-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .budget-label {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  .budget-numbers {
+    font-size: 22px;
+    font-weight: 700;
+    transition: color 0.3s;
+  }
+
+  .budget-numbers.ok { color: var(--green); }
+  .budget-numbers.warning { color: var(--orange); }
+  .budget-numbers.over { color: var(--red); }
+
+  .budget-track {
+    width: 100%;
+    height: 28px;
+    background: #E0E0E0;
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .budget-fill {
+    height: 100%;
+    border-radius: 14px;
+    transition: width 0.4s ease, background-color 0.4s ease;
+  }
+
+  .budget-fill.ok { background: var(--green); }
+  .budget-fill.warning { background: var(--orange); }
+  .budget-fill.over { background: var(--red); }
+
+  .budget-limit-marker {
+    position: absolute;
+    right: 0;
+    top: -4px;
+    height: 36px;
+    width: 3px;
+    background: var(--dark-gray);
+  }
+
+  /* Stats row */
+  .stats-row {
+    display: flex;
+    gap: 30px;
+    padding: 10px 30px;
+    background: var(--white);
+    border-bottom: 1px solid #ddd;
+  }
+
+  .stat-item {
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--medium-gray);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Main layout */
+  .main-layout {
+    display: flex;
+    min-height: calc(100vh - 200px);
+  }
+
+  /* Proposals panel */
+  .proposals-panel {
+    flex: 1;
+    padding: 20px 30px;
+    overflow-y: auto;
+  }
+
+  .ministry-section {
+    margin-bottom: 24px;
+  }
+
+  .ministry-header {
+    font-family: Georgia, serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--navy);
+    padding: 8px 12px;
+    background: var(--light-navy-bg);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .ministry-subtotal {
+    font-family: 'Calibri', sans-serif;
+    font-size: 13px;
+    color: var(--medium-gray);
+    font-weight: 400;
+  }
+
+  .proposal-card {
+    display: flex;
+    align-items: flex-start;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    border-radius: 6px;
+    border: 2px solid transparent;
+    background: var(--white);
+    transition: all 0.3s;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .proposal-card:hover {
+    border-color: var(--teal);
+  }
+
+  .proposal-card.approved {
+    background: #E8F5E9;
+    border-color: var(--green);
+  }
+
+  .proposal-card.has-conflict {
+    border-color: var(--orange);
+  }
+
+  .proposal-card.approved.has-conflict {
+    background: #FFF3E0;
+    border-color: var(--red);
+  }
+
+  .toggle-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid #ccc;
+    background: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-right: 12px;
+    transition: all 0.3s;
+  }
+
+  .toggle-btn.on {
+    background: var(--green);
+    border-color: var(--green);
+    color: var(--white);
+  }
+
+  .proposal-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .proposal-name {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--dark-gray);
+  }
+
+  .proposal-desc {
+    font-size: 13px;
+    color: var(--medium-gray);
+    margin-top: 2px;
+  }
+
+  .proposal-cost {
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--navy);
+    flex-shrink: 0;
+    margin-left: 12px;
+    min-width: 70px;
+    text-align: right;
+  }
+
+  /* Conflict warnings */
+  .conflict-warnings {
+    margin-top: 6px;
+  }
+
+  .conflict-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 4px 8px;
+    background: #FFF3E0;
+    border-left: 3px solid var(--orange);
+    border-radius: 0 4px 4px 0;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--dark-gray);
+    animation: flashIn 0.4s ease;
+  }
+
+  .conflict-warning.both-active {
+    background: #FFEBEE;
+    border-left-color: var(--red);
+  }
+
+  .conflict-icon { flex-shrink: 0; }
+
+  @keyframes flashIn {
+    0% { opacity: 0; transform: translateX(-10px); }
+    100% { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Side panel */
+  .side-panel {
+    width: 340px;
+    background: var(--white);
+    border-left: 2px solid #ddd;
+    padding: 20px;
+    position: sticky;
+    top: 120px;
+    height: calc(100vh - 120px);
+    overflow-y: auto;
+  }
+
+  .side-panel h3 {
+    font-family: Georgia, serif;
+    font-size: 16px;
+    color: var(--navy);
+    margin-bottom: 12px;
+  }
+
+  /* Pie chart (simple CSS) */
+  .pie-container {
+    width: 200px;
+    height: 200px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Approved summary */
+  .approved-list {
+    list-style: none;
+  }
+
+  .approved-list li {
+    padding: 6px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .approved-list li .ap-name {
+    color: var(--dark-gray);
+    font-weight: 600;
+  }
+
+  .approved-list li .ap-cost {
+    color: var(--teal);
+    font-weight: 700;
+  }
+
+  .ministry-spend-bar {
+    margin-bottom: 10px;
+  }
+
+  .ministry-spend-label {
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 2px;
+  }
+
+  .ministry-spend-track {
+    height: 16px;
+    background: #E0E0E0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .ministry-spend-fill {
+    height: 100%;
+    border-radius: 8px;
+    transition: width 0.4s;
+  }
+
+  .conflict-count {
+    text-align: center;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .conflict-count.none {
+    background: #E8F5E9;
+    color: var(--green);
+  }
+
+  .conflict-count.some {
+    background: #FFEBEE;
+    color: var(--red);
+  }
+
+  /* Objectives scorecard */
+  .objectives-panel {
+    margin-top: 20px;
+    border-top: 2px solid #ddd;
+    padding-top: 16px;
+  }
+
+  .obj-ministry {
+    margin-bottom: 12px;
+    padding: 8px 10px;
+    background: var(--white);
+    border-radius: 6px;
+    border-left: 4px solid var(--medium-gray);
+  }
+
+  .obj-ministry-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    cursor: pointer;
+  }
+
+  .obj-ministry-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--dark-gray);
+  }
+
+  .obj-ministry-score {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+
+  .obj-ministry-score.good {
+    background: #E8F5E9;
+    color: var(--green);
+  }
+
+  .obj-ministry-score.mixed {
+    background: #FFF3E0;
+    color: var(--orange);
+  }
+
+  .obj-ministry-score.bad {
+    background: #FFEBEE;
+    color: var(--red);
+  }
+
+  .obj-details {
+    overflow: hidden;
+    transition: max-height 0.3s;
+  }
+
+  .obj-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    padding: 2px 0;
+    color: var(--dark-gray);
+  }
+
+  .obj-icon {
+    flex-shrink: 0;
+    width: 18px;
+    text-align: center;
+  }
+
+  .obj-item.met { color: var(--green); }
+  .obj-item.unmet { color: var(--medium-gray); }
+  .obj-item.violated { color: var(--red); font-weight: 600; }
+
+  .objectives-summary {
+    text-align: center;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    background: var(--light-navy-bg);
+    color: var(--navy);
+  }
+
+  .obj-summary-stats {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 6px;
+  }
+
+  .obj-summary-stat {
+    text-align: center;
+  }
+
+  .obj-summary-num {
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .obj-summary-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    color: var(--medium-gray);
+  }
+
+  /* Reset button */
+  .reset-btn {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    background: var(--navy);
+    color: var(--white);
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 16px;
+  }
+
+  .reset-btn:hover {
+    background: var(--dark-teal);
+  }
+
+  /* Ministry colors */
+  .mc-finance { --mc: #2196F3; }
+  .mc-environment { --mc: #4CAF50; }
+  .mc-agriculture { --mc: #8BC34A; }
+  .mc-infrastructure { --mc: #607D8B; }
+  .mc-health { --mc: #E91E63; }
+  .mc-housing { --mc: #9C27B0; }
+  .mc-energy { --mc: #FF9800; }
+  .mc-education { --mc: #00BCD4; }
+  .mc-interior { --mc: #795548; }
+  .mc-business { --mc: #3F51B5; }
+  .mc-civil { --mc: #F44336; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Republic of Valoria — National Climate Adaptation Plan</h1>
+    <div class="subtitle">Emergency Cabinet Meeting  |  Budget Allocation Tool  |  PM Elena Vargas</div>
+  </div>
+</header>
+
+<div class="budget-bar-container">
+  <div class="budget-header">
+    <span class="budget-label">Adaptation Budget</span>
+    <span class="budget-numbers ok" id="budgetNumbers">€0M / €2,000M</span>
+  </div>
+  <div class="budget-track">
+    <div class="budget-fill ok" id="budgetFill" style="width: 0%"></div>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-item">
+    <div class="stat-value" id="statApproved">0</div>
+    <div class="stat-label">Proposals Approved</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-value" id="statMinistries">0 / 11</div>
+    <div class="stat-label">Ministries Funded</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-value" id="statConflicts">0</div>
+    <div class="stat-label">Active Conflicts</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-value" id="statSavings" style="color:#27AE60;">€0M</div>
+    <div class="stat-label">Synergy Savings</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-value" id="statRemaining">€2,000M</div>
+    <div class="stat-label">Remaining</div>
+  </div>
+</div>
+
+<div class="main-layout">
+  <div class="proposals-panel" id="proposalsPanel"></div>
+  <div class="side-panel">
+    <h3>Spending by Ministry</h3>
+    <div id="ministryBars"></div>
+    <div class="conflict-count none" id="conflictSummary">No active conflicts</div>
+
+    <div class="objectives-panel">
+      <h3>Ministry Outcomes</h3>
+      <div class="objectives-summary" id="objectivesSummary">
+        Approve proposals to see ministry outcomes
+      </div>
+      <div id="objectivesScorecard"></div>
+    </div>
+
+    <h3 style="margin-top:16px;">Approved Plan</h3>
+    <ul class="approved-list" id="approvedList">
+      <li style="color: var(--medium-gray); font-style: italic;">No proposals approved yet</li>
+    </ul>
+    <button class="reset-btn" onclick="resetAll()">Reset All Proposals</button>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// DATA: All proposals with costs, descriptions, and conflict relationships
+// ============================================================================
+
+const BUDGET_CAP = 2000; // millions
+
+const ministries = [
+  { id: "finance", name: "Ministry of Finance", color: "#2196F3" },
+  { id: "environment", name: "Ministry of Environment", color: "#4CAF50" },
+  { id: "agriculture", name: "Ministry of Agriculture", color: "#8BC34A" },
+  { id: "infrastructure", name: "Ministry of Infrastructure", color: "#607D8B" },
+  { id: "health", name: "Ministry of Health", color: "#E91E63" },
+  { id: "housing", name: "Ministry of Housing", color: "#9C27B0" },
+  { id: "energy", name: "Ministry of Energy", color: "#FF9800" },
+  { id: "education", name: "Ministry of Education", color: "#00BCD4" },
+  { id: "interior", name: "Ministry of Interior", color: "#795548" },
+  { id: "business", name: "Business Federation", color: "#3F51B5" },
+  { id: "civil", name: "Civil Society Coalition", color: "#F44336" },
+];
+
+const proposals = [
+  // Finance
+  { id: "F1", ministry: "finance", name: "Climate Adaptation Bond Program", cost: 100, desc: "Green bond framework to attract €500M+ in private investment" },
+  { id: "F2", ministry: "finance", name: "Cost-Benefit Screening Unit", cost: 20, desc: "Permanent unit to evaluate all proposals using rigorous CBA" },
+  { id: "F3", ministry: "finance", name: "Climate Insurance Fund", cost: 150, desc: "National catastrophe insurance pool for farmers and coastal businesses" },
+  // Environment
+  { id: "E1", ministry: "environment", name: "Coastal Wetland Restoration", cost: 250, desc: "Restore 15,000 ha of wetlands and mangroves — natural flood barrier" },
+  { id: "E2", ministry: "environment", name: "Urban Green Infrastructure", cost: 180, desc: "500 ha of parks, green roofs, bioswales in Valoria City" },
+  { id: "E3", ministry: "environment", name: "Ecosystem Monitoring Network", cost: 70, desc: "Sensors and satellite monitoring across all ecosystems" },
+  // Agriculture
+  { id: "A1", ministry: "agriculture", name: "National Irrigation Modernization", cost: 400, desc: "Drip irrigation across 100,000 ha — reduces water use 40%" },
+  { id: "A2", ministry: "agriculture", name: "Smart Agriculture Program", cost: 120, desc: "Drought-resistant crops, soil sensors, weather alerts for 50,000 farms" },
+  { id: "A3", ministry: "agriculture", name: "Rural Transition Fund", cost: 180, desc: "Retraining, relocation assistance for farming families who cannot adapt" },
+  // Infrastructure
+  { id: "I1", ministry: "infrastructure", name: "Puerto Azul Coastal Seawall", cost: 500, desc: "25km seawall protecting port, commercial district, 350,000 people" },
+  { id: "I2", ministry: "infrastructure", name: "Climate-Resilient Road Network", cost: 300, desc: "Upgrade 2,000km of roads in flood/heat zones" },
+  { id: "I3", ministry: "infrastructure", name: "Emergency Shelter Network", cost: 100, desc: "50 permanent emergency shelters across flood and heat zones" },
+  // Health
+  { id: "He1", ministry: "health", name: "Urban Cooling Program", cost: 200, desc: "Cool roofs, cooling centers, shaded bus stops, 500,000 urban trees" },
+  { id: "He2", ministry: "health", name: "Climate-Ready Healthcare", cost: 180, desc: "Upgrade 30 hospitals: backup power, expanded ICU, mobile clinics" },
+  { id: "He3", ministry: "health", name: "Heat Early Warning System", cost: 40, desc: "Neighborhood-level heat forecasts and automatic closure protocols" },
+  // Housing
+  { id: "H1", ministry: "housing", name: "Coastal Community Relocation", cost: 350, desc: "Relocate 50,000 residents from Puerto Azul flood zones inland" },
+  { id: "H2", ministry: "housing", name: "Affordable Climate-Resilient Housing", cost: 250, desc: "15,000 new affordable units designed for extreme heat and flooding" },
+  { id: "H3", ministry: "housing", name: "Rental Assistance & Temp Shelter", cost: 80, desc: "Emergency rental subsidies for 30,000 displaced families" },
+  // Energy
+  { id: "En1", ministry: "energy", name: "Renewable Energy Expansion", cost: 350, desc: "2GW solar/wind + battery storage — powers adaptation infrastructure" },
+  { id: "En2", ministry: "energy", name: "Grid Resilience Program", cost: 150, desc: "Underground cables, microgrids for hospitals, shelters, water treatment" },
+  { id: "En3", ministry: "energy", name: "Green Hydrogen Pilot", cost: 100, desc: "Pilot green hydrogen for agricultural machinery and heavy transport" },
+  // Education
+  { id: "Ed1", ministry: "education", name: "School Climate-Proofing", cost: 120, desc: "Retrofit 500 schools with cooling, flood protection, backup power" },
+  { id: "Ed2", ministry: "education", name: "Green Workforce Training", cost: 80, desc: "Vocational training in solar, sustainable agriculture, green construction" },
+  { id: "Ed3", ministry: "education", name: "Climate Curriculum Integration", cost: 30, desc: "National climate literacy curriculum for all secondary schools" },
+  // Interior
+  { id: "In1", ministry: "interior", name: "Managed Migration Program", cost: 200, desc: "Formal pathways: registration, destination planning, integration services" },
+  { id: "In2", ministry: "interior", name: "Emergency Response Capacity", cost: 150, desc: "5,000 trained emergency personnel + equipment for climate disasters" },
+  { id: "In3", ministry: "interior", name: "Community Cohesion Fund", cost: 80, desc: "Social programs to prevent tensions in cities receiving climate migrants" },
+  // Business
+  { id: "B1", ministry: "business", name: "Climate Adaptation Tax Credits", cost: 200, desc: "Tax incentives for businesses investing in climate resilience (3:1 leverage)" },
+  { id: "B2", ministry: "business", name: "Tourism Transition Fund", cost: 150, desc: "Support Puerto Azul tourism: eco-tourism, inland infrastructure" },
+  { id: "B3", ministry: "business", name: "SME Climate Resilience Grants", cost: 80, desc: "Small grants (€10-50K) for SMEs to climate-proof operations" },
+  // Civil Society
+  { id: "C1", ministry: "civil", name: "Climate Justice Fund", cost: 150, desc: "Direct transfers to 100,000 most vulnerable households" },
+  { id: "C2", ministry: "civil", name: "Community-Led Adaptation", cost: 100, desc: "Fund community orgs to design local adaptation projects" },
+  { id: "C3", ministry: "civil", name: "Participatory Climate Governance", cost: 30, desc: "Citizen assemblies in every affected region" },
+];
+
+// Conflicts: [proposalA_id, proposalB_id, description]
+const conflicts = [
+  ["I1", "E1", "Seawall construction destroys coastal wetlands that Wetland Restoration aims to protect"],
+  ["I1", "H1", "Opposite strategies for Puerto Azul — protect in place (seawall) vs. relocate people (relocation)"],
+  ["E2", "H2", "Both compete for the same urban land in Valoria City"],
+  ["A1", "En1", "Both draw from the same river system — irrigation reduces water available for hydropower"],
+  ["H2", "A1", "Some proposed housing sites are on agricultural land near Valoria City"],
+  ["F2", "C1", "CBA screening tends to undervalue equity programs targeting vulnerable populations"],
+  ["B1", "C1", "Civil Society sees tax breaks for business as regressive during a crisis"],
+  ["C3", "I1", "Participatory governance slows down infrastructure decisions"],
+  ["C3", "B1", "Business prefers technocratic decision-making over participatory processes"],
+  ["He1", "H2", "Both compete for urban space — parks vs. housing"],
+];
+
+// Synergies: [proposalA_id, proposalB_id, description, savings_in_millions]
+// Savings represent shared infrastructure, reduced duplication, or co-funding benefits
+const synergies = [
+  ["E2", "He1", "Shared green spaces serve both cooling and ecological goals", 50],
+  ["E3", "A2", "Shared sensor/data infrastructure — one network serves both", 30],
+  ["En2", "He2", "Shared grid upgrades power hospitals — no separate backup needed", 40],
+  ["En2", "I3", "Shared grid upgrades power shelters — no separate backup needed", 20],
+  ["Ed2", "E1", "Trained restoration workers reduce contractor costs for wetlands", 25],
+  ["Ed2", "En1", "Trained solar installers reduce contractor costs for renewables", 30],
+  ["In1", "H1", "Coordinated relocation avoids duplication of registration and services", 45],
+  ["In1", "A3", "Shared transition services for rural-to-urban movers", 30],
+  ["Ed1", "He1", "Climate-proofed schools double as cooling centers — shared infrastructure", 25],
+  ["F1", "B1", "Combined private sector mobilization reduces administrative overhead", 20],
+];
+
+// Ministry Objectives — each has goals (want achieved) and red lines (want avoided)
+// condition is a function that takes the state object and returns true/false
+const ministryObjectives = [
+  {
+    ministry: "finance", objectives: [
+      { label: "Private sector mobilized", type: "goal", test: () => state["F1"] || state["B1"] },
+      { label: "At least one fiscal safeguard funded", type: "goal", test: () => state["F2"] || state["F3"] },
+      { label: "Total spending stays under €2B", type: "goal", test: () => getTotalSpent() <= BUDGET_CAP },
+    ], redLines: [
+      { label: "Equity programs funded without CBA oversight", type: "redline", test: () => (state["C1"] || state["C2"]) && !state["F2"] },
+    ]
+  },
+  {
+    ministry: "environment", objectives: [
+      { label: "Coastal wetlands protected", type: "goal", test: () => state["E1"] && !state["I1"] },
+      { label: "Urban green infrastructure funded", type: "goal", test: () => state["E2"] },
+      { label: "Monitoring network in place", type: "goal", test: () => state["E3"] },
+    ], redLines: [
+      { label: "Seawall approved without wetland protection", type: "redline", test: () => state["I1"] && !state["E1"] },
+      { label: "No environmental proposals funded", type: "redline", test: () => !state["E1"] && !state["E2"] && !state["E3"] },
+    ]
+  },
+  {
+    ministry: "agriculture", objectives: [
+      { label: "Water access secured (irrigation funded)", type: "goal", test: () => state["A1"] },
+      { label: "At least one farm support program funded", type: "goal", test: () => state["A1"] || state["A2"] || state["A3"] },
+    ], redLines: [
+      { label: "No agricultural proposals funded", type: "redline", test: () => !state["A1"] && !state["A2"] && !state["A3"] },
+      { label: "Housing built on farmland without compensation", type: "redline", test: () => state["H2"] && !state["A3"] },
+    ]
+  },
+  {
+    ministry: "infrastructure", objectives: [
+      { label: "Puerto Azul protected (seawall funded)", type: "goal", test: () => state["I1"] },
+      { label: "At least €400M in infrastructure spending", type: "goal", test: () => (state["I1"] ? 500 : 0) + (state["I2"] ? 300 : 0) + (state["I3"] ? 100 : 0) >= 400 },
+    ], redLines: [
+      { label: "Puerto Azul left unprotected (no seawall, no relocation)", type: "redline", test: () => !state["I1"] && !state["H1"] },
+      { label: "No infrastructure proposals funded", type: "redline", test: () => !state["I1"] && !state["I2"] && !state["I3"] },
+    ]
+  },
+  {
+    ministry: "health", objectives: [
+      { label: "Urban cooling addressed", type: "goal", test: () => state["He1"] || state["E2"] },
+      { label: "Healthcare system upgraded", type: "goal", test: () => state["He2"] },
+      { label: "Heat warning system in place", type: "goal", test: () => state["He3"] },
+    ], redLines: [
+      { label: "No heat-related spending at all", type: "redline", test: () => !state["He1"] && !state["He2"] && !state["He3"] && !state["E2"] },
+    ]
+  },
+  {
+    ministry: "housing", objectives: [
+      { label: "Coastal communities have a plan (relocation or seawall)", type: "goal", test: () => state["H1"] || state["I1"] },
+      { label: "Affordable housing expanded", type: "goal", test: () => state["H2"] },
+    ], redLines: [
+      { label: "People displaced with no housing solution", type: "redline", test: () => !state["H1"] && !state["H2"] && !state["H3"] && (state["A3"] || state["In1"]) },
+      { label: "No housing proposals funded", type: "redline", test: () => !state["H1"] && !state["H2"] && !state["H3"] },
+    ]
+  },
+  {
+    ministry: "energy", objectives: [
+      { label: "Renewable capacity expanded", type: "goal", test: () => state["En1"] },
+      { label: "Grid resilience for critical facilities", type: "goal", test: () => state["En2"] },
+    ], redLines: [
+      { label: "Hospitals/shelters funded without grid resilience", type: "redline", test: () => (state["He2"] || state["I3"]) && !state["En2"] },
+      { label: "No energy proposals funded", type: "redline", test: () => !state["En1"] && !state["En2"] && !state["En3"] },
+    ]
+  },
+  {
+    ministry: "education", objectives: [
+      { label: "Schools climate-proofed", type: "goal", test: () => state["Ed1"] },
+      { label: "Green workforce pipeline created", type: "goal", test: () => state["Ed2"] },
+    ], redLines: [
+      { label: "Green programs funded with no trained workers to implement", type: "redline", test: () => (state["E1"] || state["En1"]) && !state["Ed2"] },
+    ]
+  },
+  {
+    ministry: "interior", objectives: [
+      { label: "Migration managed (not chaotic)", type: "goal", test: () => state["In1"] },
+      { label: "Emergency response capacity built", type: "goal", test: () => state["In2"] },
+    ], redLines: [
+      { label: "Rural transition funded but no migration management", type: "redline", test: () => state["A3"] && !state["In1"] },
+      { label: "No interior proposals funded", type: "redline", test: () => !state["In1"] && !state["In2"] && !state["In3"] },
+    ]
+  },
+  {
+    ministry: "business", objectives: [
+      { label: "Private sector incentives created", type: "goal", test: () => state["B1"] },
+      { label: "Tourism industry supported", type: "goal", test: () => state["B2"] },
+    ], redLines: [
+      { label: "Heavy regulation without business support", type: "redline", test: () => state["C3"] && !state["B1"] && !state["B3"] },
+      { label: "Puerto Azul tourism collapses (no seawall, no transition fund)", type: "redline", test: () => !state["I1"] && !state["B2"] },
+    ]
+  },
+  {
+    ministry: "civil", objectives: [
+      { label: "Vulnerable populations directly supported", type: "goal", test: () => state["C1"] },
+      { label: "Community voice in decisions", type: "goal", test: () => state["C3"] },
+      { label: "At least one equity-focused program funded", type: "goal", test: () => state["C1"] || state["C2"] || state["C3"] },
+    ], redLines: [
+      { label: "No equity or community programs funded", type: "redline", test: () => !state["C1"] && !state["C2"] && !state["C3"] },
+      { label: "Business gets tax credits while vulnerable get nothing", type: "redline", test: () => state["B1"] && !state["C1"] && !state["C2"] },
+    ]
+  },
+];
+
+// ============================================================================
+// STATE
+// ============================================================================
+const state = {};
+proposals.forEach(p => state[p.id] = false);
+
+// ============================================================================
+// RENDER
+// ============================================================================
+
+function getMinistry(id) {
+  return ministries.find(m => m.id === id);
+}
+
+function getProposal(id) {
+  return proposals.find(p => p.id === id);
+}
+
+function getActiveConflicts() {
+  return conflicts.filter(([a, b]) => state[a] && state[b]);
+}
+
+function getConflictsFor(proposalId) {
+  const result = [];
+  conflicts.forEach(([a, b, desc]) => {
+    if (a === proposalId && state[b]) result.push({ other: b, desc, bothActive: state[a] });
+    if (b === proposalId && state[a]) result.push({ other: a, desc, bothActive: state[b] });
+  });
+  // Also show potential conflicts (other not yet active)
+  conflicts.forEach(([a, b, desc]) => {
+    if (a === proposalId && !state[b]) result.push({ other: b, desc, bothActive: false });
+    if (b === proposalId && !state[a]) result.push({ other: a, desc, bothActive: false });
+  });
+  return result;
+}
+
+function getSynergiesFor(proposalId) {
+  const result = [];
+  synergies.forEach(([a, b, desc, savings]) => {
+    if (a === proposalId && state[b]) result.push({ other: b, desc, savings });
+    if (b === proposalId && state[a]) result.push({ other: a, desc, savings });
+  });
+  return result;
+}
+
+function getActiveSynergySavings() {
+  let total = 0;
+  synergies.forEach(([a, b, desc, savings]) => {
+    if (state[a] && state[b]) total += savings;
+  });
+  return total;
+}
+
+function getTotalSpent() {
+  const gross = proposals.reduce((sum, p) => sum + (state[p.id] ? p.cost : 0), 0);
+  return gross - getActiveSynergySavings();
+}
+
+function getMinistrySpend(ministryId) {
+  return proposals
+    .filter(p => p.ministry === ministryId)
+    .reduce((sum, p) => sum + (state[p.id] ? p.cost : 0), 0);
+}
+
+function getFundedMinistries() {
+  const funded = new Set();
+  proposals.forEach(p => { if (state[p.id]) funded.add(p.ministry); });
+  return funded.size;
+}
+
+function toggleProposal(id) {
+  state[id] = !state[id];
+  render();
+}
+
+function resetAll() {
+  proposals.forEach(p => state[p.id] = false);
+  render();
+}
+
+function render() {
+  const total = getTotalSpent();
+  const pct = Math.min((total / BUDGET_CAP) * 100, 100);
+  const overBudget = total > BUDGET_CAP;
+  const nearBudget = total > BUDGET_CAP * 0.85;
+
+  const statusClass = overBudget ? 'over' : nearBudget ? 'warning' : 'ok';
+
+  // Budget bar
+  document.getElementById('budgetNumbers').textContent = `€${total.toLocaleString()}M / €${BUDGET_CAP.toLocaleString()}M`;
+  document.getElementById('budgetNumbers').className = `budget-numbers ${statusClass}`;
+  const fill = document.getElementById('budgetFill');
+  fill.style.width = `${Math.min(pct, 100)}%`;
+  fill.className = `budget-fill ${statusClass}`;
+
+  // Stats
+  const approvedCount = proposals.filter(p => state[p.id]).length;
+  const activeConflicts = getActiveConflicts();
+  document.getElementById('statApproved').textContent = approvedCount;
+  document.getElementById('statMinistries').textContent = `${getFundedMinistries()} / 11`;
+  document.getElementById('statConflicts').textContent = activeConflicts.length;
+  const savings = getActiveSynergySavings();
+  document.getElementById('statSavings').textContent = savings > 0 ? `€${savings}M` : '€0M';
+  document.getElementById('statSavings').style.color = savings > 0 ? '#27AE60' : '#666';
+  document.getElementById('statRemaining').textContent = `€${(BUDGET_CAP - total).toLocaleString()}M`;
+  document.getElementById('statRemaining').style.color = overBudget ? '#C0392B' : '#1B3A5C';
+
+  // Conflict summary
+  const cs = document.getElementById('conflictSummary');
+  if (activeConflicts.length === 0) {
+    cs.className = 'conflict-count none';
+    cs.textContent = 'No active conflicts';
+  } else {
+    cs.className = 'conflict-count some';
+    cs.innerHTML = `⚠ ${activeConflicts.length} active conflict${activeConflicts.length > 1 ? 's' : ''}`;
+  }
+
+  // Proposals panel
+  const panel = document.getElementById('proposalsPanel');
+  panel.innerHTML = '';
+
+  ministries.forEach(m => {
+    const mProposals = proposals.filter(p => p.ministry === m.id);
+    const mSpend = getMinistrySpend(m.id);
+    const mTotal = mProposals.reduce((s, p) => s + p.cost, 0);
+
+    const section = document.createElement('div');
+    section.className = 'ministry-section';
+    section.innerHTML = `
+      <div class="ministry-header" style="border-left: 4px solid ${m.color};">
+        <span>${m.name}</span>
+        <span class="ministry-subtotal">${mSpend > 0 ? `€${mSpend}M approved` : ''} · Total ask: €${mTotal}M</span>
+      </div>
+    `;
+
+    mProposals.forEach(p => {
+      const isApproved = state[p.id];
+      const conflictsForP = getConflictsFor(p.id);
+      const activeConflictsForP = conflictsForP.filter(c => c.bothActive || (isApproved && state[c.other]));
+      const hasActiveConflict = isApproved && conflictsForP.some(c => state[c.other]);
+
+      const card = document.createElement('div');
+      card.className = `proposal-card ${isApproved ? 'approved' : ''} ${hasActiveConflict ? 'has-conflict' : ''}`;
+      card.onclick = () => toggleProposal(p.id);
+
+      let conflictHTML = '';
+      if (isApproved) {
+        // Show active conflicts (both approved)
+        const bothActive = conflictsForP.filter(c => state[c.other]);
+        bothActive.forEach(c => {
+          const otherP = getProposal(c.other);
+          conflictHTML += `<div class="conflict-warning both-active"><span class="conflict-icon">⚠️</span> <strong>CONFLICT with ${otherP.name}:</strong> ${c.desc}</div>`;
+        });
+        // Show synergies with savings
+        const activeSynergies = getSynergiesFor(p.id);
+        activeSynergies.forEach(s => {
+          const otherP = getProposal(s.other);
+          conflictHTML += `<div class="conflict-warning" style="background:#E8F5E9;border-left-color:#27AE60;"><span class="conflict-icon">💰</span> <strong>Synergy with ${otherP.name} — saves €${s.savings}M:</strong> ${s.desc}</div>`;
+        });
+      }
+
+      card.innerHTML = `
+        <div class="toggle-btn ${isApproved ? 'on' : ''}">${isApproved ? '✓' : ''}</div>
+        <div class="proposal-info">
+          <div class="proposal-name">${p.id}. ${p.name}</div>
+          <div class="proposal-desc">${p.desc}</div>
+          ${conflictHTML ? `<div class="conflict-warnings">${conflictHTML}</div>` : ''}
+        </div>
+        <div class="proposal-cost">€${p.cost}M</div>
+      `;
+      section.appendChild(card);
+    });
+
+    panel.appendChild(section);
+  });
+
+  // Ministry bars
+  const barsDiv = document.getElementById('ministryBars');
+  barsDiv.innerHTML = '';
+  ministries.forEach(m => {
+    const spend = getMinistrySpend(m.id);
+    if (spend === 0) return;
+    const maxSpend = 500;
+    const barPct = Math.min((spend / maxSpend) * 100, 100);
+    barsDiv.innerHTML += `
+      <div class="ministry-spend-bar">
+        <div class="ministry-spend-label">
+          <span style="color:${m.color};font-weight:600;">${m.name.replace('Ministry of ', '').replace('Ministry of', '')}</span>
+          <span>€${spend}M</span>
+        </div>
+        <div class="ministry-spend-track">
+          <div class="ministry-spend-fill" style="width:${barPct}%;background:${m.color};"></div>
+        </div>
+      </div>
+    `;
+  });
+
+  // Approved list
+  const list = document.getElementById('approvedList');
+  const approved = proposals.filter(p => state[p.id]);
+  if (approved.length === 0) {
+    list.innerHTML = '<li style="color: var(--medium-gray); font-style: italic;">No proposals approved yet</li>';
+  } else {
+    list.innerHTML = approved.map(p =>
+      `<li><span class="ap-name">${p.id}. ${p.name}</span><span class="ap-cost">€${p.cost}M</span></li>`
+    ).join('');
+  }
+
+  // Objectives scorecard
+  const scorecardDiv = document.getElementById('objectivesScorecard');
+  scorecardDiv.innerHTML = '';
+
+  let totalGoalsMet = 0;
+  let totalGoals = 0;
+  let totalRedLinesHit = 0;
+  let totalRedLines = 0;
+  let ministriesSatisfied = 0;
+  let ministriesViolated = 0;
+
+  ministryObjectives.forEach(mo => {
+    const m = getMinistry(mo.ministry);
+    const goalResults = mo.objectives.map(o => ({ ...o, met: o.test() }));
+    const redLineResults = mo.redLines.map(r => ({ ...r, hit: r.test() }));
+
+    const goalsMetCount = goalResults.filter(g => g.met).length;
+    const redLinesHitCount = redLineResults.filter(r => r.hit).length;
+
+    totalGoals += goalResults.length;
+    totalGoalsMet += goalsMetCount;
+    totalRedLines += redLineResults.length;
+    totalRedLinesHit += redLinesHitCount;
+
+    // Ministry status
+    let statusClass = 'mixed';
+    let statusLabel = `${goalsMetCount}/${goalResults.length} goals`;
+    if (redLinesHitCount > 0) {
+      statusClass = 'bad';
+      statusLabel = `⚠ ${redLinesHitCount} red line${redLinesHitCount > 1 ? 's' : ''}`;
+      ministriesViolated++;
+    } else if (goalsMetCount === goalResults.length) {
+      statusClass = 'good';
+      statusLabel = 'All goals met';
+      ministriesSatisfied++;
+    } else if (goalsMetCount === 0) {
+      statusClass = 'bad';
+      statusLabel = 'No goals met';
+    }
+
+    let detailsHTML = '';
+    goalResults.forEach(g => {
+      const cls = g.met ? 'met' : 'unmet';
+      const icon = g.met ? '✅' : '⬜';
+      detailsHTML += `<div class="obj-item ${cls}"><span class="obj-icon">${icon}</span> ${g.label}</div>`;
+    });
+    redLineResults.forEach(r => {
+      const cls = r.hit ? 'violated' : 'met';
+      const icon = r.hit ? '🚫' : '✅';
+      detailsHTML += `<div class="obj-item ${cls}"><span class="obj-icon">${icon}</span> ${r.hit ? 'RED LINE: ' : 'Avoided: '}${r.label}</div>`;
+    });
+
+    const ministryDiv = document.createElement('div');
+    ministryDiv.className = 'obj-ministry';
+    ministryDiv.style.borderLeftColor = m.color;
+    ministryDiv.innerHTML = `
+      <div class="obj-ministry-header" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'">
+        <span class="obj-ministry-name">${m.name.replace('Ministry of ', '')}</span>
+        <span class="obj-ministry-score ${statusClass}">${statusLabel}</span>
+      </div>
+      <div class="obj-details" style="display:none;">
+        ${detailsHTML}
+      </div>
+    `;
+    scorecardDiv.appendChild(ministryDiv);
+  });
+
+  // Objectives summary
+  const summaryDiv = document.getElementById('objectivesSummary');
+  if (approved.length === 0) {
+    summaryDiv.innerHTML = 'Approve proposals to see ministry outcomes';
+  } else {
+    summaryDiv.innerHTML = `
+      <div>Ministry Outcomes Scorecard</div>
+      <div class="obj-summary-stats">
+        <div class="obj-summary-stat">
+          <div class="obj-summary-num" style="color:#27AE60;">${ministriesSatisfied}</div>
+          <div class="obj-summary-label">Satisfied</div>
+        </div>
+        <div class="obj-summary-stat">
+          <div class="obj-summary-num" style="color:#E67E22;">${11 - ministriesSatisfied - ministriesViolated}</div>
+          <div class="obj-summary-label">Mixed</div>
+        </div>
+        <div class="obj-summary-stat">
+          <div class="obj-summary-num" style="color:#C0392B;">${ministriesViolated}</div>
+          <div class="obj-summary-label">Red Lines Hit</div>
+        </div>
+        <div class="obj-summary-stat">
+          <div class="obj-summary-num" style="color:#1B3A5C;">${totalGoalsMet}/${totalGoals}</div>
+          <div class="obj-summary-label">Goals Met</div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+// Initial render
+render();
+</script>
+</body>
+</html>
